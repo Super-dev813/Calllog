@@ -11,7 +11,8 @@ calm, spacious, legible, no clutter.
 
 - Sign up with name, email and password. New accounts are **pending** until approved.
 - Exactly **one admin**, the account whose email matches the `ADMIN_EMAIL` setting.
-  That account is approved and admin from its first sign-up.
+  Signing up with that email also requires the private `ADMIN_SETUP_CODE`, so nobody else
+  can claim it first; that account is approved and admin from the start.
 - The admin approves or rejects pending sign-ups, can revoke access later, and can set
   a new password for any user (there are no reset emails).
 - Approved users log interviews with these fields:
@@ -59,8 +60,9 @@ Netlify Identity is deprecated, so it was ruled out.
   is used in production, `FileStore` (`.data/` JSON files) in local dev and `MemoryStore` in tests.
 - Local dev: a Vite middleware plugin serves `/api/*` through the same `createApi`, so
   `pnpm dev` runs the whole page with no Netlify CLI.
-- Sessions: an HttpOnly, SameSite=Lax cookie with `uid.exp.hmac`, valid for 30 days. The user's
-  status is checked again on every request, so a revoke takes effect immediately. Every write
+- Sessions: an HttpOnly, SameSite=Lax cookie with `uid.version.exp.hmac`, valid for 30 days. The user's
+  status and a per-user session version are checked again on every request, so sign-out,
+  revoke and password reset end existing sessions immediately. Every write
   must be `application/json`, which blocks cross-site form posts.
 
 ## Left to the builder
