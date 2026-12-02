@@ -12,30 +12,24 @@ export interface PublicUser {
   createdAt: string;
 }
 
-export const FORMATS = ["", "phone", "video", "in-person"] as const;
-export type InterviewFormat = (typeof FORMATS)[number];
-
-export const FORMAT_LABELS: Record<InterviewFormat, string> = {
-  "": "Not set",
-  phone: "Phone",
-  video: "Video",
-  "in-person": "In person",
-};
-
-/** What the page sends when logging or editing an interview. */
+/** What the page sends when logging or editing an interview, in the order the page shows it. */
 export interface InterviewInput {
+  /** When the interview happened (ISO). */
   interviewAt: string;
-  company: string;
-  interviewer: string;
-  position: string;
-  format: InterviewFormat;
+  /** Who did the call. */
+  name: string;
+  /** Who the interview was with. */
+  withName: string;
+  /** A few sentences about the interview. */
   details: string;
+  /** Anything else that happened during the interview. Optional. */
+  etc: string;
 }
 
 export interface Interview extends InterviewInput {
   id: string;
+  /** Account that logged the entry; only this account may edit it. */
   userId: string;
-  userName: string;
   createdAt: string;
   updatedAt: string;
 }

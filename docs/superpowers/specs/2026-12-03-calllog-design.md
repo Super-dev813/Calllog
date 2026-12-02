@@ -15,16 +15,15 @@ calm, spacious, legible, no clutter.
   can claim it first; that account is approved and admin from the start.
 - The admin approves or rejects pending sign-ups, can revoke access later, and can set
   a new password for any user (there are no reset emails).
-- Approved users log interviews with these fields:
-  - Interview time (pre-filled with the current time, editable)
-  - Name (the logger's name, taken from their account)
-  - Company
-  - Interviewer ("interview with who")
-  - Position (optional)
-  - Format: Phone, Video or In person (optional)
-  - Details
-- Everyone who is approved sees all entries, newest interview first, with a search box
-  that matches company, interviewer, position, name and details.
+- Approved users log interviews with exactly these fields, shown in this order in the form
+  and as the columns of the list (owner, 2026-12-03):
+  1. Time (pre-filled with the current time, editable)
+  2. Name, meaning who did the call (pre-filled with the account name, editable)
+  3. Interview with, meaning who the interview was with
+  4. Details, a few sentences
+  5. ETC, anything else that happened during the interview (optional)
+- Everyone approved sees all entries in one list, newest first, with a search box that
+  matches every field.
 - Users edit or delete their own entries. The admin can delete any entry.
 
 ## Non-goals (v1)

@@ -3,13 +3,18 @@
 A clean, single-page interview log for a team, hosted on Netlify.
 
 People create an account, the admin approves them, and every approved person can log
-interviews and see the whole team's log: when it happened, who logged it, the company,
-who they spoke with, the position, the format (phone, video or in person) and the details.
+interviews and see the whole team's log. Each entry has, in this order:
+
+1. **Time**: when the interview happened (starts at now; change it if you log later)
+2. **Name**: who did the call (starts as your account name)
+3. **Interview with**: who the interview was with
+4. **Details**: a few sentences about the interview
+5. **ETC**: anything else that happened during the interview (optional)
 
 - **Accounts with approval.** New sign-ups wait until the admin approves them. The admin
   can decline requests, remove access later and set a new password for anyone.
-- **Shared timeline.** Interviews are grouped by day, newest first, with search across
-  company, interviewer, position, person and notes.
+- **Shared log.** One list with columns in that same order, newest first, with search
+  across every field. On phones each entry becomes a card.
 - **Own entries.** People edit or delete their own entries. The admin can delete any entry.
 - **Light and dark.** Follows the device setting and works on phones.
 

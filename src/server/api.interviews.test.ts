@@ -3,11 +3,10 @@ import { makeClient } from "./testkit";
 
 const entry = {
   interviewAt: "2026-12-02T15:30:00.000Z",
-  company: "Acme",
-  interviewer: "Jordan Lee",
-  position: "Frontend Engineer",
-  format: "video",
-  details: "Talked through system design.",
+  name: "Ben",
+  withName: "Jordan Lee",
+  details: "Talked through the role and the team. They asked about my last project.",
+  etc: "Second round next Tuesday. Bring the portfolio.",
 };
 
 async function setup() {
@@ -19,51 +18,71 @@ async function setup() {
 }
 
 describe("interviews", () => {
-  it("creates entries stamped with the logger's name and lists them newest first", async () => {
+  it("saves time, name, interview with, details and etc, and lists newest first", async () => {
     const { c, ben, cara } = await setup();
     const created = await c.call("POST", "/api/interviews", { cookie: ben.cookie, body: entry });
     expect(created.status).toBe(201);
-    expect(created.json.interview).toMatchObject({ ...entry, userName: "Ben", userId: ben.id });
+    expect(created.json.interview).toMatchObject({ ...entry, userId: ben.id });
+    expect(Object.keys(created.json.interview).sort()).toEqual(
+      [
+        "createdAt",
+        "details",
+        "etc",
+        "id",
+        "interviewAt",
+        "name",
+        "updatedAt",
+        "userId",
+        "withName",
+      ].sort(),
+    );
 
     await c.call("POST", "/api/interviews", {
       cookie: cara.cookie,
-      body: { ...entry, company: "Globex", interviewAt: "2026-12-03T09:00:00.000Z" },
+      body: { ...entry, name: "Cara", interviewAt: "2026-12-03T09:00:00.000Z" },
     });
     const list = await c.call("GET", "/api/interviews", { cookie: ben.cookie });
-    expect(list.json.interviews.map((i: { company: string }) => i.company)).toEqual([
-      "Globex",
-      "Acme",
-    ]);
+    expect(list.json.interviews.map((i: { name: string }) => i.name)).toEqual(["Cara", "Ben"]);
   });
 
-  it("searches case-insensitively across fields", async () => {
+  it("allows an empty etc", async () => {
+    const { c, ben } = await setup();
+    const res = await c.call("POST", "/api/interviews", {
+      cookie: ben.cookie,
+      body: { ...entry, etc: "" },
+    });
+    expect(res.status).toBe(201);
+    expect(res.json.interview.etc).toBe("");
+  });
+
+  it("searches case-insensitively across name, interview with, details and etc", async () => {
     const { c, ben, cara } = await setup();
     await c.call("POST", "/api/interviews", { cookie: ben.cookie, body: entry });
     await c.call("POST", "/api/interviews", {
       cookie: cara.cookie,
-      body: { ...entry, company: "Globex", interviewer: "Sam", details: "Culture fit" },
+      body: { ...entry, name: "Cara", withName: "Sam", details: "Culture fit", etc: "Offer soon" },
     });
-    const byInterviewer = await c.call("GET", "/api/interviews?q=jordan", { cookie: ben.cookie });
-    expect(byInterviewer.json.interviews).toHaveLength(1);
-    const byName = await c.call("GET", "/api/interviews?q=CARA", { cookie: ben.cookie });
-    expect(byName.json.interviews[0].company).toBe("Globex");
+    const q = async (term: string) =>
+      (await c.call("GET", `/api/interviews?q=${term}`, { cookie: ben.cookie })).json.interviews;
+    expect(await q("jordan")).toHaveLength(1);
+    expect((await q("CARA"))[0].withName).toBe("Sam");
+    expect((await q("offer"))[0].name).toBe("Cara");
+    expect((await q("portfolio"))[0].name).toBe("Ben");
   });
 
   it("requires an approved session", async () => {
     const { c } = await setup();
     expect((await c.call("GET", "/api/interviews")).status).toBe(401);
-    await c.signup("Dee", "dee@example.com");
     expect((await c.call("POST", "/api/interviews", { body: entry })).status).toBe(401);
   });
 
-  it("validates required fields, time and format", async () => {
+  it("validates time, name, interview with and details", async () => {
     const { c, ben } = await setup();
     for (const bad of [
-      { ...entry, company: "  " },
-      { ...entry, interviewer: "" },
-      { ...entry, details: "" },
       { ...entry, interviewAt: "yesterday" },
-      { ...entry, format: "carrier pigeon" },
+      { ...entry, name: "  " },
+      { ...entry, withName: "" },
+      { ...entry, details: "" },
     ]) {
       const res = await c.call("POST", "/api/interviews", { cookie: ben.cookie, body: bad });
       expect(res.status).toBe(400);
@@ -78,11 +97,11 @@ describe("interviews", () => {
 
     const edit = await c.call("PUT", `/api/interviews/${id}`, {
       cookie: ben.cookie,
-      body: { ...entry, details: "Updated" },
+      body: { ...entry, etc: "Updated" },
     });
     expect(edit.status).toBe(200);
-    expect(edit.json.interview.details).toBe("Updated");
-    expect(edit.json.interview.userName).toBe("Ben");
+    expect(edit.json.interview.etc).toBe("Updated");
+    expect(edit.json.interview.userId).toBe(ben.id);
 
     const caraBody = { cookie: cara.cookie, body: entry };
     expect((await c.call("PUT", `/api/interviews/${id}`, caraBody)).status).toBe(403);

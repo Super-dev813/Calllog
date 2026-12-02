@@ -201,7 +201,7 @@ textarea {
 }
 
 .field > span {
-  flex: 0 0 104px;
+  flex: 0 0 124px;
   font-size: 15px;
   color: var(--ink);
 }
@@ -243,40 +243,6 @@ textarea {
 
 .field:focus-within {
   background: color-mix(in srgb, var(--accent) 4%, var(--surface));
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px 0;
-}
-
-.chip {
-  position: relative;
-  appearance: none;
-  border: 0;
-  border-radius: 980px;
-  background: var(--fill);
-  padding: 5px 14px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.chip input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.chip:has(input:focus-visible) {
-  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  outline-offset: 2px;
-}
-
-.chip:has(input:checked) {
-  background: var(--accent);
-  color: #fff;
 }
 
 /* ---------- Messages ---------- */
@@ -368,7 +334,7 @@ textarea {
 }
 
 .bar-inner {
-  max-width: 880px;
+  max-width: 1080px;
   margin: 0 auto;
   height: 52px;
   padding: 0 20px;
@@ -396,7 +362,7 @@ textarea {
 }
 
 .page {
-  max-width: 880px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 0 20px 96px;
 }
@@ -441,7 +407,102 @@ textarea {
   margin-bottom: 8px;
 }
 
-/* ---------- Timeline ---------- */
+/* ---------- Interview log (table) ---------- */
+
+.log {
+  margin-top: 28px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.log table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.log th {
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  padding: 14px 16px 10px;
+  border-bottom: 0.5px solid var(--hairline);
+}
+
+.log th:nth-child(1) {
+  width: 132px;
+}
+
+.log th:nth-child(2),
+.log th:nth-child(3) {
+  width: 150px;
+}
+
+.log td {
+  vertical-align: top;
+  padding: 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.log tbody tr + tr {
+  border-top: 0.5px solid var(--hairline);
+}
+
+.log th:first-child,
+.log td:first-child {
+  padding-left: 20px;
+}
+
+.log th:last-child,
+.log td:last-child {
+  padding-right: 20px;
+}
+
+.col-time time {
+  display: flex;
+  flex-direction: column;
+}
+
+.col-time .date-part {
+  font-weight: 600;
+}
+
+.col-time .clock {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.row-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.row-actions .link {
+  font-size: 13px;
+  padding: 0;
+}
+
+.col-name,
+.col-with {
+  font-weight: 600;
+}
+
+.col-text {
+  white-space: pre-wrap;
+  color: var(--ink);
+}
+
+.col-etc {
+  color: var(--ink-2);
+}
+
+/* People list */
 
 .day {
   margin-top: 40px;
@@ -465,37 +526,6 @@ textarea {
   box-shadow: var(--shadow);
 }
 
-.entry + .entry {
-  border-top: 0.5px solid var(--hairline);
-}
-
-.entry-main {
-  appearance: none;
-  border: 0;
-  background: none;
-  width: 100%;
-  text-align: left;
-  display: grid;
-  grid-template-columns: 84px 1fr auto;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  cursor: pointer;
-  border-radius: 0;
-}
-
-.entry-main:hover {
-  background: color-mix(in srgb, var(--ink) 3%, transparent);
-}
-
-.entry-time {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.entry-body,
 .person-text {
   display: flex;
   flex-direction: column;
@@ -505,56 +535,11 @@ textarea {
 .entry-company {
   font-size: 17px;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .entry-meta {
   font-size: 15px;
   color: var(--ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.entry-side {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.entry-by {
-  font-size: 14px;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.pill {
-  font-size: 12px;
-  font-weight: 500;
-  padding: 3px 10px;
-  border-radius: 980px;
-  background: var(--fill);
-  color: var(--ink-2);
-}
-
-.entry-details {
-  padding: 0 20px 18px calc(20px + 84px + 16px);
-}
-
-.entry-details p {
-  margin: 0;
-  white-space: pre-wrap;
-  font-size: 16px;
-  line-height: 1.5;
-  max-width: 62ch;
-}
-
-.entry-actions {
-  display: flex;
-  gap: 16px;
-  margin-top: 10px;
 }
 
 .empty {
@@ -687,18 +672,71 @@ textarea {
     display: none;
   }
 
-  .entry-main {
-    grid-template-columns: 1fr auto;
-    gap: 4px 12px;
+  .log {
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
   }
 
-  .entry-time {
-    grid-column: 1 / -1;
-    font-size: 13px;
+  .log thead {
+    display: none;
   }
 
-  .entry-details {
-    padding-left: 20px;
+  .log table,
+  .log tbody,
+  .log tr,
+  .log td {
+    display: block;
+    width: auto;
+  }
+
+  .log tbody tr {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    /* A card: time on top, Edit/Delete at the bottom. */
+    display: flex;
+    flex-direction: column;
+  }
+
+  .log tbody tr + tr {
+    border-top: 0;
+  }
+
+  .log td,
+  .log td:first-child,
+  .log td:last-child {
+    padding: 6px 0;
+  }
+
+  .log td:empty {
+    display: none;
+  }
+
+  .log td:not(.col-time)::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+
+  .col-time time {
+    flex-direction: row;
+    gap: 8px;
+    padding-bottom: 6px;
+  }
+
+  .log td.col-time {
+    display: contents;
+  }
+
+  .row-actions {
+    order: 1;
+    margin-top: 10px;
   }
 
   .person {
@@ -719,12 +757,6 @@ textarea {
   .field > span {
     flex-basis: 92px;
   }
-}
-
-fieldset.chips {
-  border: 0;
-  margin: 0;
-  min-width: 0;
 }
 
 .sheet .field-group {

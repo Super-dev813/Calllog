@@ -1,10 +1,4 @@
-import {
-  FORMATS,
-  type Interview,
-  type InterviewFormat,
-  type InterviewInput,
-  type PublicUser,
-} from "../shared/types";
+import type { Interview, InterviewInput, PublicUser } from "../shared/types";
 import { createToken, hashPassword, newId, readToken, safeEqual, verifyPassword } from "./crypto";
 import type { KvStore } from "./store";
 
@@ -69,15 +63,12 @@ function password(value: unknown): string {
 function parseInterview(body: Record<string, unknown>): InterviewInput {
   const at = typeof body.interviewAt === "string" ? new Date(body.interviewAt) : null;
   if (!at || Number.isNaN(at.getTime())) throw new HttpError(400, "Interview time is invalid.");
-  const format = (body.format ?? "") as InterviewFormat;
-  if (!FORMATS.includes(format)) throw new HttpError(400, "Format is invalid.");
   return {
     interviewAt: at.toISOString(),
-    company: text(body.company, "Company"),
-    interviewer: text(body.interviewer, "Interviewer"),
-    position: text(body.position, "Position", { required: false }),
-    format,
+    name: text(body.name, "Name", { max: 100 }),
+    withName: text(body.withName, "Interview with", { max: 100 }),
     details: text(body.details, "Details", { max: MAX_TEXT }),
+    etc: text(body.etc, "ETC", { required: false, max: MAX_TEXT }),
   };
 }
 
@@ -248,10 +239,7 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
     let items = await store.list<Interview>("interviews/");
     if (q) {
       items = items.filter((i) =>
-        [i.company, i.interviewer, i.position, i.userName, i.details]
-          .join("\n")
-          .toLowerCase()
-          .includes(q),
+        [i.name, i.withName, i.details, i.etc].join("\n").toLowerCase().includes(q),
       );
     }
     items.sort((a, b) => b.interviewAt.localeCompare(a.interviewAt));
@@ -266,7 +254,6 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
       ...input,
       id: newId(),
       userId: user.id,
-      userName: user.name,
       createdAt: stamp,
       updatedAt: stamp,
     };

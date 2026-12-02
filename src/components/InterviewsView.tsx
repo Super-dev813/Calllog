@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api } from "../client";
-import { groupByDay, timeLabel } from "../dates";
-import { FORMAT_LABELS, type Interview, type PublicUser } from "../shared/types";
+import { dayLabel, timeLabel } from "../dates";
+import type { Interview, PublicUser } from "../shared/types";
 import { InterviewSheet } from "./InterviewSheet";
 
 interface Props {
@@ -14,7 +14,6 @@ export function InterviewsView({ me, onSessionLost }: Props) {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Interview | "new" | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
 
   const handleError = useCallback(
     (e: unknown) => {
@@ -43,7 +42,9 @@ export function InterviewsView({ me, onSessionLost }: Props) {
   }, [query, load]);
 
   async function remove(item: Interview) {
-    if (!window.confirm(`Delete the ${item.company} interview? This can't be undone.`)) return;
+    if (!window.confirm(`Delete the interview with ${item.withName}? This can't be undone.`)) {
+      return;
+    }
     try {
       await api.deleteInterview(item.id);
       load(query.trim());
@@ -51,8 +52,6 @@ export function InterviewsView({ me, onSessionLost }: Props) {
       handleError(e);
     }
   }
-
-  const groups = items ? groupByDay(items) : [];
 
   return (
     <>
@@ -62,7 +61,7 @@ export function InterviewsView({ me, onSessionLost }: Props) {
           <p className="sub">
             {items === null
               ? "Loading…"
-              : `${items.length} ${items.length === 1 ? "interview" : "interviews"}${query ? " found" : " logged by your team"}`}
+              : `${items.length} ${items.length === 1 ? "interview" : "interviews"}${query ? " found" : " logged"}`}
           </p>
         </div>
         <button type="button" className="primary" onClick={() => setEditing("new")}>
@@ -86,79 +85,78 @@ export function InterviewsView({ me, onSessionLost }: Props) {
         </p>
       )}
 
-      {items !== null && items.length === 0 && (
+      {items !== null && items.length === 0 ? (
         <div className="empty">
           <p className="empty-title">{query ? "No matches" : "Nothing logged yet"}</p>
           <p>
             {query
-              ? "Try a company, an interviewer's name or a word from the notes."
+              ? "Try a name or a word from the details."
               : "Log your first interview and it will show up here for the whole team."}
           </p>
         </div>
-      )}
-
-      <div className="timeline">
-        {groups.map((group) => (
-          <section key={group.label} className="day">
-            <h2 className="day-label">{group.label}</h2>
-            <ul className="entries">
-              {group.items.map((item) => {
+      ) : (
+        <div className="log">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Name</th>
+                <th scope="col">Interview with</th>
+                <th scope="col">Details</th>
+                <th scope="col">ETC</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(items ?? []).map((item) => {
+                const at = new Date(item.interviewAt);
                 const mine = item.userId === me.id;
-                const expanded = open === item.id;
                 return (
-                  <li key={item.id} className="entry">
-                    <button
-                      type="button"
-                      className="entry-main"
-                      aria-expanded={expanded}
-                      onClick={() => setOpen(expanded ? null : item.id)}
-                    >
-                      <time className="entry-time" dateTime={item.interviewAt}>
-                        {timeLabel(new Date(item.interviewAt))}
+                  <tr key={item.id}>
+                    <td className="col-time" data-label="Time">
+                      <time dateTime={item.interviewAt}>
+                        <span className="date-part">{dayLabel(at)}</span>
+                        <span className="clock">{timeLabel(at)}</span>
                       </time>
-                      <span className="entry-body">
-                        <span className="entry-company">{item.company}</span>
-                        <span className="entry-meta">
-                          with {item.interviewer}
-                          {item.position ? `, for ${item.position}` : ""}
-                        </span>
-                      </span>
-                      <span className="entry-side">
-                        {item.format && <span className="pill">{FORMAT_LABELS[item.format]}</span>}
-                        <span className="entry-by">{mine ? "You" : item.userName}</span>
-                      </span>
-                    </button>
-                    {expanded && (
-                      <div className="entry-details">
-                        <p>{item.details}</p>
-                        <div className="entry-actions">
+                      {(mine || me.role === "admin") && (
+                        <span className="row-actions">
                           {mine && (
                             <button type="button" className="link" onClick={() => setEditing(item)}>
                               Edit
                             </button>
                           )}
-                          {(mine || me.role === "admin") && (
-                            <button
-                              type="button"
-                              className="link danger"
-                              onClick={() => remove(item)}
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </li>
+                          <button
+                            type="button"
+                            className="link danger"
+                            onClick={() => remove(item)}
+                          >
+                            Delete
+                          </button>
+                        </span>
+                      )}
+                    </td>
+                    <td className="col-name" data-label="Name">
+                      {item.name}
+                    </td>
+                    <td className="col-with" data-label="Interview with">
+                      {item.withName}
+                    </td>
+                    <td className="col-text" data-label="Details">
+                      {item.details}
+                    </td>
+                    <td className="col-text col-etc" data-label="ETC">
+                      {item.etc}
+                    </td>
+                  </tr>
                 );
               })}
-            </ul>
-          </section>
-        ))}
-      </div>
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {editing && (
         <InterviewSheet
+          me={me}
           initial={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
           onSaved={() => {

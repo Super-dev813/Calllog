@@ -1,28 +1,28 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../client";
 import { toLocalInput } from "../dates";
-import { FORMAT_LABELS, FORMATS, type Interview, type InterviewFormat } from "../shared/types";
+import type { Interview, PublicUser } from "../shared/types";
 
 interface Props {
+  me: PublicUser;
   initial: Interview | null;
   onClose: () => void;
   onSaved: () => void;
   onSessionLost: () => void;
 }
 
-export function InterviewSheet({ initial, onClose, onSaved, onSessionLost }: Props) {
+export function InterviewSheet({ me, initial, onClose, onSaved, onSessionLost }: Props) {
   const [when, setWhen] = useState(toLocalInput(initial?.interviewAt ?? new Date().toISOString()));
-  const [company, setCompany] = useState(initial?.company ?? "");
-  const [interviewer, setInterviewer] = useState(initial?.interviewer ?? "");
-  const [position, setPosition] = useState(initial?.position ?? "");
-  const [format, setFormat] = useState<InterviewFormat>(initial?.format ?? "");
+  const [name, setName] = useState(initial?.name ?? me.name);
+  const [withName, setWithName] = useState(initial?.withName ?? "");
   const [details, setDetails] = useState(initial?.details ?? "");
+  const [etc, setEtc] = useState(initial?.etc ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const firstField = useRef<HTMLInputElement>(null);
+  const withField = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    firstField.current?.focus();
+    withField.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -39,14 +39,7 @@ export function InterviewSheet({ initial, onClose, onSaved, onSessionLost }: Pro
     }
     setBusy(true);
     setError("");
-    const input = {
-      interviewAt: at.toISOString(),
-      company,
-      interviewer,
-      position,
-      format,
-      details,
-    };
+    const input = { interviewAt: at.toISOString(), name, withName, details, etc };
     try {
       if (initial) await api.updateInterview(initial.id, input);
       else await api.createInterview(input);
@@ -75,36 +68,7 @@ export function InterviewSheet({ initial, onClose, onSaved, onSessionLost }: Pro
 
           <div className="field-group">
             <label className="field">
-              <span>Company</span>
-              <input
-                ref={firstField}
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                required
-              />
-            </label>
-            <label className="field">
-              <span>Interviewer</span>
-              <input
-                value={interviewer}
-                onChange={(e) => setInterviewer(e.target.value)}
-                placeholder="Who you spoke with"
-                required
-              />
-            </label>
-            <label className="field">
-              <span>Position</span>
-              <input
-                value={position}
-                onChange={(e) => setPosition(e.target.value)}
-                placeholder="Optional"
-              />
-            </label>
-          </div>
-
-          <div className="field-group">
-            <label className="field">
-              <span>When</span>
+              <span>Time</span>
               <input
                 type="datetime-local"
                 value={when}
@@ -112,24 +76,26 @@ export function InterviewSheet({ initial, onClose, onSaved, onSessionLost }: Pro
                 required
               />
             </label>
-            <div className="field">
-              <span id="format-label">Format</span>
-              <fieldset className="chips" aria-labelledby="format-label">
-                {FORMATS.filter((f) => f !== "").map((f) => (
-                  <label key={f} className="chip">
-                    <input
-                      type="radio"
-                      name="format"
-                      value={f}
-                      checked={format === f}
-                      onChange={() => setFormat(f)}
-                      onClick={() => format === f && setFormat("")}
-                    />
-                    {FORMAT_LABELS[f]}
-                  </label>
-                ))}
-              </fieldset>
-            </div>
+            <label className="field">
+              <span>Name</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Who did the call"
+                autoComplete="name"
+                required
+              />
+            </label>
+            <label className="field">
+              <span>Interview with</span>
+              <input
+                ref={withField}
+                value={withName}
+                onChange={(e) => setWithName(e.target.value)}
+                placeholder="Who you spoke with"
+                required
+              />
+            </label>
           </div>
 
           <div className="field-group">
@@ -138,9 +104,21 @@ export function InterviewSheet({ initial, onClose, onSaved, onSessionLost }: Pro
               <textarea
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
-                rows={6}
-                placeholder="What was discussed, how it went, next steps"
+                rows={4}
+                placeholder="A few sentences about the interview"
                 required
+              />
+            </label>
+          </div>
+
+          <div className="field-group">
+            <label className="field stacked">
+              <span>ETC</span>
+              <textarea
+                value={etc}
+                onChange={(e) => setEtc(e.target.value)}
+                rows={3}
+                placeholder="Anything else that happened during the interview"
               />
             </label>
           </div>

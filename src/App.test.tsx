@@ -17,13 +17,11 @@ const ben: PublicUser = {
 const interview: Interview = {
   id: "i1",
   userId: "u1",
-  userName: "Ben",
   interviewAt: "2026-12-02T15:30:00.000Z",
-  company: "Acme",
-  interviewer: "Jordan Lee",
-  position: "Frontend Engineer",
-  format: "video",
-  details: "Talked through system design.",
+  name: "Ben",
+  withName: "Jordan Lee",
+  details: "Talked through the role and the team.",
+  etc: "Second round next Tuesday.",
   createdAt: "2026-12-02T16:00:00.000Z",
   updatedAt: "2026-12-02T16:00:00.000Z",
 };
@@ -79,8 +77,16 @@ describe("App", () => {
       return undefined;
     });
     render(<App />);
-    expect(await screen.findByText("Acme")).toBeTruthy();
-    expect(screen.getByText(/Jordan Lee/)).toBeTruthy();
+    expect(await screen.findByText("Jordan Lee")).toBeTruthy();
+    const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    expect(headers).toEqual(["Time", "Name", "Interview with", "Details", "ETC"]);
+    const cells = screen.getAllByRole("cell").map((c) => c.textContent);
+    expect(cells.slice(1, 5)).toEqual([
+      "Ben",
+      "Jordan Lee",
+      "Talked through the role and the team.",
+      "Second round next Tuesday.",
+    ]);
     expect(screen.getByRole("button", { name: "Log interview" })).toBeTruthy();
     expect(screen.queryByRole("tab", { name: /People/ })).toBeNull();
   });
