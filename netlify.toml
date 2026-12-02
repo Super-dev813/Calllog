@@ -1,0 +1,16 @@
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Single-page app: send unknown paths to index.html (the API function claims /api/* first).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
