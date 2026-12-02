@@ -21,8 +21,6 @@ export interface ApiDeps {
 
 interface StoredUser extends PublicUser {
   passwordHash: string;
-  /** Bumped on logout, password reset and revoke; tokens carrying an older version stop working. */
-  sessionVersion: number;
 }
 
 const COOKIE = "calllog_session";
@@ -50,7 +48,7 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 function toPublic(user: StoredUser): PublicUser {
-  const { passwordHash: _hash, sessionVersion: _version, ...rest } = user;
+  const { passwordHash: _hash, ...rest } = user;
   return rest;
 }
 
@@ -100,6 +98,16 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
   const userKey = (id: string) => `users/${id}`;
   const emailKey = (email: string) => `emails/${email}`;
   const interviewKey = (id: string) => `interviews/${id}`;
+  /**
+   * Session version per user, kept apart from the account record so ending sessions never
+   * rewrites (and can't race with) profile or status changes. Tokens with an older version stop working.
+   */
+  const sessionKey = (id: string) => `sessions/${id}`;
+  const sessionVersion = async (id: string) =>
+    (await store.get<{ v: number }>(sessionKey(id)))?.v ?? 0;
+  const endSessions = async (id: string) => {
+    await store.set(sessionKey(id), { v: (await sessionVersion(id)) + 1 });
+  };
 
   function sessionCookie(req: Request, value: string, maxAgeSec: number): string {
     const secure = new URL(req.url).protocol === "https:" ? "; Secure" : "";
@@ -110,7 +118,7 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
     const token = readCookie(req, COOKIE);
     const session = token ? readToken(token, deps.secret, now()) : null;
     const user = session ? await store.get<StoredUser>(userKey(session.userId)) : null;
-    if (user?.status !== "approved" || (user.sessionVersion ?? 0) !== session?.version) {
+    if (user?.status !== "approved" || (await sessionVersion(user.id)) !== session?.version) {
       throw new HttpError(401, "Please sign in.");
     }
     return user;
@@ -165,7 +173,6 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
       status: isAdmin ? "approved" : "pending",
       createdAt: new Date(now()).toISOString(),
       passwordHash: await hashPassword(pw),
-      sessionVersion: 0,
     };
     await store.set(userKey(user.id), user);
     await store.set(emailKey(email), { id: user.id });
@@ -191,7 +198,12 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
         status: "rejected",
       });
     }
-    const token = createToken(user.id, user.sessionVersion ?? 0, now() + SESSION_MS, deps.secret);
+    const token = createToken(
+      user.id,
+      await sessionVersion(user.id),
+      now() + SESSION_MS,
+      deps.secret,
+    );
     return json(
       200,
       { user: toPublic(user) },
@@ -202,10 +214,7 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
   /** Ends every session for the signed-in user (if any) and clears the cookie. */
   async function logout(req: Request): Promise<Response> {
     const user = await currentUser(req).catch(() => null);
-    if (user) {
-      user.sessionVersion = (user.sessionVersion ?? 0) + 1;
-      await store.set(userKey(user.id), user);
-    }
+    if (user) await endSessions(user.id);
     return json(200, { ok: true }, { "set-cookie": sessionCookie(req, "", 0) });
   }
 
@@ -218,10 +227,10 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
       user.status = "approved";
     } else if (action === "reject" || action === "revoke") {
       user.status = "rejected";
-      user.sessionVersion = (user.sessionVersion ?? 0) + 1;
+      await endSessions(user.id);
     } else if (action === "password") {
       user.passwordHash = await hashPassword(password((await readBody(req)).password));
-      user.sessionVersion = (user.sessionVersion ?? 0) + 1;
+      await endSessions(user.id);
     } else {
       throw new HttpError(404, "Not found.");
     }

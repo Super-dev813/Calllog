@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { makeClient } from "./testkit";
 
 describe("admin user management", () => {
@@ -70,5 +70,14 @@ describe("admin user management", () => {
     expect(self.status).toBe(400);
     const missing = await c.call("POST", "/api/admin/users/nope/approve", { cookie: admin });
     expect(missing.status).toBe(404);
+  });
+
+  it("sign-out never rewrites the account record, so it can't undo a concurrent revoke", async () => {
+    const c = makeClient();
+    const admin = await c.adminCookie();
+    const ben = await c.approvedUser("Ben", "ben@example.com", admin);
+    const set = vi.spyOn(c.store, "set");
+    await c.call("POST", "/api/logout", { cookie: ben.cookie, body: {} });
+    expect(set.mock.calls.map(([key]) => key)).toEqual([`sessions/${ben.id}`]);
   });
 });
