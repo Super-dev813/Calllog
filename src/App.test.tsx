@@ -20,6 +20,7 @@ const interview: Interview = {
   interviewAt: "2026-12-02T15:30:00.000Z",
   name: "Ben",
   withName: "Jordan Lee",
+  country: "Canada",
   details: "Talked through the role and the team.",
   etc: "Second round next Tuesday.",
   createdAt: "2026-12-02T16:00:00.000Z",
@@ -79,11 +80,12 @@ describe("App", () => {
     render(<App />);
     expect(await screen.findByText("Jordan Lee")).toBeTruthy();
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
-    expect(headers).toEqual(["Time", "Name", "Interview with", "Details", "ETC"]);
+    expect(headers).toEqual(["Time", "Name", "Interview with", "Country", "Details", "ETC"]);
     const cells = screen.getAllByRole("cell").map((c) => c.textContent);
-    expect(cells.slice(1, 5)).toEqual([
+    expect(cells.slice(1, 6)).toEqual([
       "Ben",
       "Jordan Lee",
+      "🇨🇦 Canada",
       "Talked through the role and the team.",
       "Second round next Tuesday.",
     ]);

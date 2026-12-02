@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api } from "../client";
+import { flagFor } from "../countries";
 import { dayLabel, timeLabel } from "../dates";
 import type { Interview, PublicUser } from "../shared/types";
 import { InterviewSheet } from "./InterviewSheet";
@@ -90,7 +91,7 @@ export function InterviewsView({ me, onSessionLost }: Props) {
           <p className="empty-title">{query ? "No matches" : "Nothing logged yet"}</p>
           <p>
             {query
-              ? "Try a name or a word from the details."
+              ? "Try a name, a country or a word from the details."
               : "Log your first interview and it will show up here for the whole team."}
           </p>
         </div>
@@ -102,6 +103,7 @@ export function InterviewsView({ me, onSessionLost }: Props) {
                 <th scope="col">Time</th>
                 <th scope="col">Name</th>
                 <th scope="col">Interview with</th>
+                <th scope="col">Country</th>
                 <th scope="col">Details</th>
                 <th scope="col">ETC</th>
               </tr>
@@ -139,6 +141,9 @@ export function InterviewsView({ me, onSessionLost }: Props) {
                     </td>
                     <td className="col-with" data-label="Interview with">
                       {item.withName}
+                    </td>
+                    <td className="col-country" data-label="Country">
+                      {item.country ? `${flagFor(item.country)} ${item.country}`.trim() : ""}
                     </td>
                     <td className="col-text" data-label="Details">
                       {item.details}

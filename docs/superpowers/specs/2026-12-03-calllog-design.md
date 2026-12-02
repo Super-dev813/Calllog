@@ -20,8 +20,10 @@ calm, spacious, legible, no clutter.
   1. Time (pre-filled with the current time, editable)
   2. Name, meaning who did the call (pre-filled with the account name, editable)
   3. Interview with, meaning who the interview was with
-  4. Details, a few sentences
-  5. ETC, anything else that happened during the interview (optional)
+  4. Country, meaning the nationality of the person the interview was with (optional, owner
+     2026-12-03; free text with country-name suggestions, with a flag shown for known names)
+  5. Details, a few sentences
+  6. ETC, anything else that happened during the interview (optional)
 - Everyone approved sees all entries in one list, newest first, with a search box that
   matches every field.
 - Users edit or delete their own entries. The admin can delete any entry.

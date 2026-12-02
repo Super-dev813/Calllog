@@ -8,8 +8,9 @@ interviews and see the whole team's log. Each entry has, in this order:
 1. **Time**: when the interview happened (starts at now; change it if you log later)
 2. **Name**: who did the call (starts as your account name)
 3. **Interview with**: who the interview was with
-4. **Details**: a few sentences about the interview
-5. **ETC**: anything else that happened during the interview (optional)
+4. **Country**: that person's nationality (optional; suggests country names as you type and shows a flag)
+5. **Details**: a few sentences about the interview
+6. **ETC**: anything else that happened during the interview (optional)
 
 - **Accounts with approval.** New sign-ups wait until the admin approves them. The admin
   can decline requests, remove access later and set a new password for anyone.

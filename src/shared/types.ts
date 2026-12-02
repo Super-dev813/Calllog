@@ -20,6 +20,8 @@ export interface InterviewInput {
   name: string;
   /** Who the interview was with. */
   withName: string;
+  /** Country (nationality) of the person the interview was with. Optional. */
+  country: string;
   /** A few sentences about the interview. */
   details: string;
   /** Anything else that happened during the interview. Optional. */

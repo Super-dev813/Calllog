@@ -67,6 +67,7 @@ function parseInterview(body: Record<string, unknown>): InterviewInput {
     interviewAt: at.toISOString(),
     name: text(body.name, "Name", { max: 100 }),
     withName: text(body.withName, "Interview with", { max: 100 }),
+    country: text(body.country, "Country", { required: false, max: 100 }),
     details: text(body.details, "Details", { max: MAX_TEXT }),
     etc: text(body.etc, "ETC", { required: false, max: MAX_TEXT }),
   };
@@ -239,7 +240,10 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
     let items = await store.list<Interview>("interviews/");
     if (q) {
       items = items.filter((i) =>
-        [i.name, i.withName, i.details, i.etc].join("\n").toLowerCase().includes(q),
+        [i.name, i.withName, i.country ?? "", i.details, i.etc]
+          .join("\n")
+          .toLowerCase()
+          .includes(q),
       );
     }
     items.sort((a, b) => b.interviewAt.localeCompare(a.interviewAt));

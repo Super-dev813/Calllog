@@ -5,6 +5,7 @@ const entry = {
   interviewAt: "2026-12-02T15:30:00.000Z",
   name: "Ben",
   withName: "Jordan Lee",
+  country: "Canada",
   details: "Talked through the role and the team. They asked about my last project.",
   etc: "Second round next Tuesday. Bring the portfolio.",
 };
@@ -18,13 +19,14 @@ async function setup() {
 }
 
 describe("interviews", () => {
-  it("saves time, name, interview with, details and etc, and lists newest first", async () => {
+  it("saves time, name, interview with, country, details and etc, and lists newest first", async () => {
     const { c, ben, cara } = await setup();
     const created = await c.call("POST", "/api/interviews", { cookie: ben.cookie, body: entry });
     expect(created.status).toBe(201);
     expect(created.json.interview).toMatchObject({ ...entry, userId: ben.id });
     expect(Object.keys(created.json.interview).sort()).toEqual(
       [
+        "country",
         "createdAt",
         "details",
         "etc",
@@ -45,17 +47,17 @@ describe("interviews", () => {
     expect(list.json.interviews.map((i: { name: string }) => i.name)).toEqual(["Cara", "Ben"]);
   });
 
-  it("allows an empty etc", async () => {
+  it("allows an empty country and etc", async () => {
     const { c, ben } = await setup();
     const res = await c.call("POST", "/api/interviews", {
       cookie: ben.cookie,
-      body: { ...entry, etc: "" },
+      body: { ...entry, country: "", etc: "" },
     });
     expect(res.status).toBe(201);
-    expect(res.json.interview.etc).toBe("");
+    expect(res.json.interview).toMatchObject({ country: "", etc: "" });
   });
 
-  it("searches case-insensitively across name, interview with, details and etc", async () => {
+  it("searches case-insensitively across every field", async () => {
     const { c, ben, cara } = await setup();
     await c.call("POST", "/api/interviews", { cookie: ben.cookie, body: entry });
     await c.call("POST", "/api/interviews", {
@@ -68,6 +70,7 @@ describe("interviews", () => {
     expect((await q("CARA"))[0].withName).toBe("Sam");
     expect((await q("offer"))[0].name).toBe("Cara");
     expect((await q("portfolio"))[0].name).toBe("Ben");
+    expect((await q("canada"))[0].name).toBe("Ben");
   });
 
   it("requires an approved session", async () => {

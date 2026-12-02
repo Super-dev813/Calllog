@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../client";
+import { COUNTRIES } from "../countries";
 import { toLocalInput } from "../dates";
 import type { Interview, PublicUser } from "../shared/types";
 
@@ -15,6 +16,7 @@ export function InterviewSheet({ me, initial, onClose, onSaved, onSessionLost }:
   const [when, setWhen] = useState(toLocalInput(initial?.interviewAt ?? new Date().toISOString()));
   const [name, setName] = useState(initial?.name ?? me.name);
   const [withName, setWithName] = useState(initial?.withName ?? "");
+  const [country, setCountry] = useState(initial?.country ?? "");
   const [details, setDetails] = useState(initial?.details ?? "");
   const [etc, setEtc] = useState(initial?.etc ?? "");
   const [error, setError] = useState("");
@@ -39,7 +41,7 @@ export function InterviewSheet({ me, initial, onClose, onSaved, onSessionLost }:
     }
     setBusy(true);
     setError("");
-    const input = { interviewAt: at.toISOString(), name, withName, details, etc };
+    const input = { interviewAt: at.toISOString(), name, withName, country, details, etc };
     try {
       if (initial) await api.updateInterview(initial.id, input);
       else await api.createInterview(input);
@@ -95,6 +97,21 @@ export function InterviewSheet({ me, initial, onClose, onSaved, onSessionLost }:
                 placeholder="Who you spoke with"
                 required
               />
+            </label>
+            <label className="field">
+              <span>Country</span>
+              <input
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                list="calllog-countries"
+                placeholder="Their nationality"
+                autoComplete="off"
+              />
+              <datalist id="calllog-countries">
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.name} />
+                ))}
+              </datalist>
             </label>
           </div>
 
