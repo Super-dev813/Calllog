@@ -5,7 +5,7 @@ import {
   type InterviewInput,
   type PublicUser,
 } from "../shared/types";
-import { createToken, hashPassword, newId, readToken, verifyPassword } from "./crypto";
+import { createToken, hashPassword, newId, readToken, safeEqual, verifyPassword } from "./crypto";
 import type { KvStore } from "./store";
 
 export interface ApiDeps {
@@ -14,11 +14,15 @@ export interface ApiDeps {
   secret: string;
   /** The one email address that becomes the admin. */
   adminEmail: string;
+  /** Secret code required when signing up with adminEmail. Without it, no admin can be created. */
+  adminSetupCode?: string;
   now?: () => number;
 }
 
 interface StoredUser extends PublicUser {
   passwordHash: string;
+  /** Bumped on logout, password reset and revoke; tokens carrying an older version stop working. */
+  sessionVersion: number;
 }
 
 const COOKIE = "calllog_session";
@@ -46,7 +50,7 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 function toPublic(user: StoredUser): PublicUser {
-  const { passwordHash: _hash, ...rest } = user;
+  const { passwordHash: _hash, sessionVersion: _version, ...rest } = user;
   return rest;
 }
 
@@ -104,9 +108,11 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
 
   async function currentUser(req: Request): Promise<StoredUser> {
     const token = readCookie(req, COOKIE);
-    const id = token ? readToken(token, deps.secret, now()) : null;
-    const user = id ? await store.get<StoredUser>(userKey(id)) : null;
-    if (user?.status !== "approved") throw new HttpError(401, "Please sign in.");
+    const session = token ? readToken(token, deps.secret, now()) : null;
+    const user = session ? await store.get<StoredUser>(userKey(session.userId)) : null;
+    if (user?.status !== "approved" || (user.sessionVersion ?? 0) !== session?.version) {
+      throw new HttpError(401, "Please sign in.");
+    }
     return user;
   }
 
@@ -138,6 +144,19 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
       throw new HttpError(409, "An account with this email already exists.");
     }
     const isAdmin = adminEmail !== "" && email === adminEmail;
+    if (isAdmin) {
+      const code = typeof body.setupCode === "string" ? body.setupCode.trim() : "";
+      const expected = deps.adminSetupCode?.trim() ?? "";
+      if (!expected || !code || !safeEqual(code, expected)) {
+        throw new HttpError(
+          403,
+          "This email is reserved for the admin. Enter the admin setup code.",
+          {
+            needsSetupCode: true,
+          },
+        );
+      }
+    }
     const user: StoredUser = {
       id: newId(),
       name,
@@ -146,6 +165,7 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
       status: isAdmin ? "approved" : "pending",
       createdAt: new Date(now()).toISOString(),
       passwordHash: await hashPassword(pw),
+      sessionVersion: 0,
     };
     await store.set(userKey(user.id), user);
     await store.set(emailKey(email), { id: user.id });
@@ -171,7 +191,7 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
         status: "rejected",
       });
     }
-    const token = createToken(user.id, now() + SESSION_MS, deps.secret);
+    const token = createToken(user.id, user.sessionVersion ?? 0, now() + SESSION_MS, deps.secret);
     return json(
       200,
       { user: toPublic(user) },
@@ -179,16 +199,32 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
     );
   }
 
+  /** Ends every session for the signed-in user (if any) and clears the cookie. */
+  async function logout(req: Request): Promise<Response> {
+    const user = await currentUser(req).catch(() => null);
+    if (user) {
+      user.sessionVersion = (user.sessionVersion ?? 0) + 1;
+      await store.set(userKey(user.id), user);
+    }
+    return json(200, { ok: true }, { "set-cookie": sessionCookie(req, "", 0) });
+  }
+
   async function adminAction(req: Request, id: string, action: string): Promise<Response> {
     const admin = await requireAdmin(req);
     const user = await store.get<StoredUser>(userKey(id));
     if (!user) throw new HttpError(404, "User not found.");
     if (user.id === admin.id) throw new HttpError(400, "You can't change your own account here.");
-    if (action === "approve") user.status = "approved";
-    else if (action === "reject" || action === "revoke") user.status = "rejected";
-    else if (action === "password")
+    if (action === "approve") {
+      user.status = "approved";
+    } else if (action === "reject" || action === "revoke") {
+      user.status = "rejected";
+      user.sessionVersion = (user.sessionVersion ?? 0) + 1;
+    } else if (action === "password") {
       user.passwordHash = await hashPassword(password((await readBody(req)).password));
-    else throw new HttpError(404, "Not found.");
+      user.sessionVersion = (user.sessionVersion ?? 0) + 1;
+    } else {
+      throw new HttpError(404, "Not found.");
+    }
     await store.set(userKey(user.id), user);
     return json(200, { user: toPublic(user) });
   }
@@ -251,9 +287,7 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
     const m = req.method;
     if (m === "POST" && path === "/api/signup") return signup(req);
     if (m === "POST" && path === "/api/login") return login(req);
-    if (m === "POST" && path === "/api/logout") {
-      return json(200, { ok: true }, { "set-cookie": sessionCookie(req, "", 0) });
-    }
+    if (m === "POST" && path === "/api/logout") return logout(req);
     if (m === "GET" && path === "/api/me")
       return json(200, { user: toPublic(await currentUser(req)) });
     if (m === "GET" && path === "/api/admin/users") {

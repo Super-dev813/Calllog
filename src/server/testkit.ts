@@ -2,11 +2,17 @@ import { createApi } from "./api";
 import { MemoryStore } from "./store";
 
 export const ADMIN = { name: "Avery Admin", email: "admin@example.com", password: "admin-pass-1" };
+export const SETUP_CODE = "setup-code-123";
 
 /** Builds an in-memory API plus small helpers for tests. */
 export function makeClient() {
   const store = new MemoryStore();
-  const api = createApi({ store, secret: "x".repeat(40), adminEmail: ADMIN.email });
+  const api = createApi({
+    store,
+    secret: "x".repeat(40),
+    adminEmail: ADMIN.email,
+    adminSetupCode: SETUP_CODE,
+  });
 
   async function call(
     method: string,
@@ -31,8 +37,8 @@ export function makeClient() {
     return { status: res.status, json, cookie: setCookie ? setCookie.split(";")[0] : undefined };
   }
 
-  async function signup(name: string, email: string, password = "password-1") {
-    return call("POST", "/api/signup", { body: { name, email, password } });
+  async function signup(name: string, email: string, password = "password-1", setupCode?: string) {
+    return call("POST", "/api/signup", { body: { name, email, password, setupCode } });
   }
 
   async function login(email: string, password = "password-1") {
@@ -40,7 +46,7 @@ export function makeClient() {
   }
 
   async function adminCookie(): Promise<string> {
-    await signup(ADMIN.name, ADMIN.email, ADMIN.password);
+    await signup(ADMIN.name, ADMIN.email, ADMIN.password, SETUP_CODE);
     const res = await login(ADMIN.email, ADMIN.password);
     return res.cookie as string;
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createApi } from "./api";
 import { MemoryStore } from "./store";
-import { ADMIN, makeClient } from "./testkit";
+import { ADMIN, makeClient, SETUP_CODE } from "./testkit";
 
 describe("sign-up and login", () => {
   it("creates new accounts as pending users", async () => {
@@ -12,10 +12,36 @@ describe("sign-up and login", () => {
     expect(res.json.user.passwordHash).toBeUndefined();
   });
 
-  it("makes the ADMIN_EMAIL account an approved admin", async () => {
+  it("makes the ADMIN_EMAIL account an approved admin when the setup code matches", async () => {
     const c = makeClient();
-    const res = await c.signup(ADMIN.name, "  ADMIN@Example.com ", ADMIN.password);
+    const res = await c.signup(ADMIN.name, "  ADMIN@Example.com ", ADMIN.password, SETUP_CODE);
     expect(res.json.user).toMatchObject({ role: "admin", status: "approved" });
+  });
+
+  it("refuses the admin email without the right setup code", async () => {
+    const c = makeClient();
+    const missing = await c.signup(ADMIN.name, ADMIN.email, ADMIN.password);
+    expect(missing.status).toBe(403);
+    expect(missing.json.needsSetupCode).toBe(true);
+    const wrong = await c.signup(ADMIN.name, ADMIN.email, ADMIN.password, "guess");
+    expect(wrong.status).toBe(403);
+    expect((await c.login(ADMIN.email, ADMIN.password)).status).toBe(401);
+  });
+
+  it("refuses the admin email entirely when no setup code is configured", async () => {
+    const api = createApi({
+      store: new MemoryStore(),
+      secret: "x".repeat(40),
+      adminEmail: ADMIN.email,
+    });
+    const res = await api(
+      new Request("http://localhost/api/signup", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...ADMIN, setupCode: "" }),
+      }),
+    );
+    expect(res.status).toBe(403);
   });
 
   it("rejects duplicate emails regardless of case and spaces", async () => {
@@ -62,12 +88,13 @@ describe("sign-up and login", () => {
     expect((await c.call("GET", "/api/me", { cookie: "calllog_session=%%%" })).status).toBe(401);
   });
 
-  it("clears the cookie on logout", async () => {
+  it("clears the cookie on logout and ends that session server-side", async () => {
     const c = makeClient();
     const cookie = await c.adminCookie();
     const res = await c.call("POST", "/api/logout", { cookie, body: {} });
     expect(res.status).toBe(200);
     expect(res.cookie).toBe("calllog_session=");
+    expect((await c.call("GET", "/api/me", { cookie })).status).toBe(401);
   });
 
   it("requires JSON for writes and handles bad JSON", async () => {

@@ -36,6 +36,10 @@ describe("admin user management", () => {
 
     await c.call("POST", `/api/admin/users/${ben.id}/revoke`, { cookie: admin });
     expect((await c.call("GET", "/api/me", { cookie: ben.cookie })).status).toBe(401);
+
+    // Re-approving must not revive the old session.
+    await c.call("POST", `/api/admin/users/${ben.id}/approve`, { cookie: admin });
+    expect((await c.call("GET", "/api/me", { cookie: ben.cookie })).status).toBe(401);
   });
 
   it("resets a user's password", async () => {
@@ -47,6 +51,7 @@ describe("admin user management", () => {
       body: { password: "brand-new-pass" },
     });
     expect(res.status).toBe(200);
+    expect((await c.call("GET", "/api/me", { cookie: ben.cookie })).status).toBe(401);
     expect((await c.login("ben@example.com")).status).toBe(401);
     expect((await c.login("ben@example.com", "brand-new-pass")).status).toBe(200);
   });

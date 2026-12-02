@@ -27,23 +27,37 @@ function sign(payload: string, secret: string): string {
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
 
-/** Session token: "<userId>.<expiresAtMs>.<hmac>". */
-export function createToken(userId: string, expiresAt: number, secret: string): string {
-  const payload = `${userId}.${expiresAt}`;
+/** Session token: "<userId>.<sessionVersion>.<expiresAtMs>.<hmac>". */
+export function createToken(
+  userId: string,
+  version: number,
+  expiresAt: number,
+  secret: string,
+): string {
+  const payload = `${userId}.${version}.${expiresAt}`;
   return `${payload}.${sign(payload, secret)}`;
 }
 
-/** Returns the user id when the token is authentic and unexpired, otherwise null. */
-export function readToken(token: string, secret: string, now: number): string | null {
+/** Returns the user id and session version when the token is authentic and unexpired. */
+export function readToken(
+  token: string,
+  secret: string,
+  now: number,
+): { userId: string; version: number } | null {
   const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  const [userId, expires, signature] = parts as [string, string, string];
-  const expected = Buffer.from(sign(`${userId}.${expires}`, secret));
-  const given = Buffer.from(signature);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  if (parts.length !== 4) return null;
+  const [userId, version, expires, signature] = parts as [string, string, string, string];
+  if (!safeEqual(sign(`${userId}.${version}.${expires}`, secret), signature)) return null;
   const expiresAt = Number(expires);
   if (!Number.isFinite(expiresAt) || expiresAt <= now) return null;
-  return userId;
+  return { userId, version: Number(version) };
+}
+
+/** Constant-time string comparison. */
+export function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
 }
 
 export function newId(): string {
