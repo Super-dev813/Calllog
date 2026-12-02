@@ -80,4 +80,16 @@ describe("admin user management", () => {
     await c.call("POST", "/api/logout", { cookie: ben.cookie, body: {} });
     expect(set.mock.calls.map(([key]) => key)).toEqual([`sessions/${ben.id}`]);
   });
+
+  it("saves the new password before ending sessions", async () => {
+    const c = makeClient();
+    const admin = await c.adminCookie();
+    const ben = await c.approvedUser("Ben", "ben@example.com", admin);
+    const set = vi.spyOn(c.store, "set");
+    await c.call("POST", `/api/admin/users/${ben.id}/password`, {
+      cookie: admin,
+      body: { password: "brand-new-pass" },
+    });
+    expect(set.mock.calls.map(([key]) => key)).toEqual([`users/${ben.id}`, `sessions/${ben.id}`]);
+  });
 });

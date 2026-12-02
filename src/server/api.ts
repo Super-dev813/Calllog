@@ -223,18 +223,22 @@ export function createApi(deps: ApiDeps): (req: Request) => Promise<Response> {
     const user = await store.get<StoredUser>(userKey(id));
     if (!user) throw new HttpError(404, "User not found.");
     if (user.id === admin.id) throw new HttpError(400, "You can't change your own account here.");
+    let endExistingSessions = false;
     if (action === "approve") {
       user.status = "approved";
     } else if (action === "reject" || action === "revoke") {
       user.status = "rejected";
-      await endSessions(user.id);
+      endExistingSessions = true;
     } else if (action === "password") {
       user.passwordHash = await hashPassword(password((await readBody(req)).password));
-      await endSessions(user.id);
+      endExistingSessions = true;
     } else {
       throw new HttpError(404, "Not found.");
     }
+    // Save the new status or password first, then end sessions, so no session can be
+    // issued against the old credentials after the version bump.
     await store.set(userKey(user.id), user);
+    if (endExistingSessions) await endSessions(user.id);
     return json(200, { user: toPublic(user) });
   }
 
